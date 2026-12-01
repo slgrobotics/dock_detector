@@ -43,6 +43,7 @@ itself does not drive the robot.
 - https://github.com/slgrobotics/dock_detector_nav2
 - https://github.com/slgrobotics/dock_detector_interfaces
 - https://github.com/slgrobotics/dock_detector/tree/main/media
+- https://github.com/slgrobotics/articubot_one/wiki/Docking-in-ROS2
 
 ## Technical overview
 
@@ -247,7 +248,7 @@ Seggy config files and explanation:
 
 ## Technical details
 
-Here are some AI-generated technical details
+Here are some AI-generated technical details (also see [this guide](https://github.com/slgrobotics/articubot_one/wiki/Docking-in-ROS2))
 
 ### Human-friendly geometry configuration
 
