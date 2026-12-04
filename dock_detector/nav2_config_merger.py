@@ -6,13 +6,18 @@ import math
 from pathlib import Path
 import yaml
 
+from .catalogue import named_dock_ids
 
-def merge_nav2(base, catalogue, settings=None):
+
+def merge_nav2(base, catalogue, settings=None, *, gps_resolved=False):
     result=deepcopy(base)
     c=catalogue['dock_detector']['ros__parameters']
-    ids=c['dock_ids']
-    if not ids or len(ids)!=len(set(ids)):
-        raise ValueError('dock_ids must be nonempty and unique')
+    mode = c.get('coordinate_mode', 'xy')
+    if mode not in ('xy', 'gps'):
+        raise ValueError(f'Unknown docking coordinate_mode: {mode}')
+    if mode == 'gps' and not gps_resolved:
+        raise ValueError('Resolve GPS dock poses through /fromLL before generating Nav2 parameters')
+    ids = named_dock_ids(c)
     server=result.setdefault('docking_server',{}).setdefault('ros__parameters',{})
     server.pop('dock_backwards',None)
     server.update(enable_stamped_cmd_vel=True, fixed_frame=c.get('fixed_frame','odom'),
@@ -34,7 +39,7 @@ def merge_nav2(base, catalogue, settings=None):
                       use_collision_detection=True)
     for dock_id in ids:
         d=c['docks'][dock_id]
-        pose=[float(d[k]) for k in ('expected_dock_x','expected_dock_y','expected_dock_yaw_deg')]
+        pose=[float(d[k]) for k in ('x_map_frame_m','y_map_frame_m','yaw_map_frame_deg')]
         if not all(math.isfinite(v) for v in pose):raise ValueError('Dock prior must be finite')
         pose[2]=math.radians(pose[2])
         # Nav2 passes the optional database .id field to getRefinedPose,
@@ -47,7 +52,10 @@ def merge_nav2(base, catalogue, settings=None):
                     overlay(target[key], value)
                 else:
                     target[key] = deepcopy(value)
-        overlay(server, settings['docking_server']['ros__parameters'])
+        overrides = settings['docking_server']['ros__parameters']
+        if mode == 'gps' and ({'docks', *ids} & overrides.keys()):
+            raise ValueError('GPS dock poses and IDs must come from the resolved catalogue')
+        overlay(server, overrides)
     return result
 
 

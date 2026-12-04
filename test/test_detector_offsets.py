@@ -33,7 +33,7 @@ from dock_detector.dock_detector_node import DockDetector
 @pytest.mark.parametrize('shape,distance', [('v_shaped_bay',.6),('trapezoid_bay',.425)])
 def test_scalar_offset_applies_in_landmark_direction_for_both_shapes(shape,distance):
     cfg=load_parameters((Path(__file__).resolve().parents[1]/'config/seggy_t.yaml').read_text())
-    cfg.update(target_shape=shape,expected_dock_x=1.,expected_dock_y=2.,expected_dock_yaw=math.pi)
+    cfg.update(target_shape=shape,x_map_frame_m=1.,y_map_frame_m=2.,expected_dock_yaw=math.pi)
     prior_tf=TransformStamped()
     prior_tf.transform.translation.x=10.;prior_tf.transform.translation.y=20.
     prior_tf.transform.rotation.z=math.sin(math.pi/4)

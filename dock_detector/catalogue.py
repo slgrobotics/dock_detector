@@ -1,4 +1,16 @@
-"""Named dock acquisition state, independent of ROS graph and geometry fitting."""
+"""Named dock catalogue and acquisition state."""
+
+
+def named_dock_ids(parameters):
+    """Return dock names in catalogue order."""
+    docks = parameters.get('docks')
+    if not isinstance(docks, dict) or not docks:
+        raise ValueError('docks must be a nonempty mapping for a named catalogue')
+    if any(not isinstance(name, str) or not name or '.' in name or '/' in name for name in docks):
+        raise ValueError('Dock IDs must be nonempty parameter-safe names')
+    return list(docks)
+
+
 class Selection:
     def __init__(self, docks):
         self.docks = docks

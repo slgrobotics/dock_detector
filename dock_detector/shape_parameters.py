@@ -33,6 +33,7 @@ def geometry_parameters(values):
                      'joint_refinement':'trapezoid_bay.joint_refinement',
                      'max_apex_gap':'v_shaped_bay.max_apex_gap'}.items():
         c[old] = c[new]
-    for key in ('expected_dock_yaw', 'angle_tolerance', 'yaw_tolerance'):
+    c['expected_dock_yaw'] = math.radians(c['yaw_map_frame_deg'])
+    for key in ('angle_tolerance', 'yaw_tolerance'):
         c[key] = math.radians(c[key+'_deg'])
     return c

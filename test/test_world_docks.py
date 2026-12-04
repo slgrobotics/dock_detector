@@ -41,7 +41,7 @@ def test_perpendicular_v_world_matches_70cm_55degree_template_and_offset():
     cfg=load_parameters((PACKAGE/'config/seggy_v.yaml').read_text())
     assert cfg['target_shape']=='v_shaped_bay'
     assert cfg['expected_angle']==math.radians(110)
-    final=np.array([cfg['expected_dock_x'],cfg['expected_dock_y']])
+    final=np.array([cfg['x_map_frame_m'],cfg['y_map_frame_m']])
     yaw=cfg['expected_dock_yaw']-math.pi
     assert yaw==-math.pi/2
     apex=final-cfg['v_offset']*np.array([math.cos(yaw),math.sin(yaw)])
@@ -65,7 +65,7 @@ def test_two_docks_are_separate_and_both_centerline_approaches_clear():
     body=np.array(__import__('json').loads(nav['local_costmap']['local_costmap']['ros__parameters']['footprint']))
     for profile,marking in [('seggy_t.yaml','seggy_docking_area'),('seggy_v.yaml','seggy_v_docking_area')]:
         cfg=load_parameters((PACKAGE/'config'/profile).read_text())
-        final=np.array([cfg['expected_dock_x'],cfg['expected_dock_y']]);yaw=cfg['expected_dock_yaw']-math.pi
+        final=np.array([cfg['x_map_frame_m'],cfg['y_map_frame_m']]);yaw=cfg['expected_dock_yaw']-math.pi
         mark_pose=list(map(float,WORLD.find(f".//model[@name='{marking}']/pose").text.split()))
         assert np.allclose(mark_pose[:2],final) and abs(mark_pose[5]-yaw)<1e-10
         for d in np.linspace(0,.8,17):

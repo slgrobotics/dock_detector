@@ -7,10 +7,10 @@ import rclpy
 from rclpy.node import Node
 from rclpy.time import Time
 from rclpy.clock import Clock, ClockType
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from geometry_msgs.msg import PoseStamped, Point
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import Bool, Float32
+from std_msgs.msg import Bool, Float32, String
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from visualization_msgs.msg import Marker, MarkerArray
 from tf2_ros import Buffer, TransformListener, TransformException
@@ -33,7 +33,7 @@ class DockDetector(Node):
         super().__init__('dock_detector')
         defaults = dict(target_shape='trapezoid_bay', scan_topic='scan',
                         pose_topic='detected_dock_pose', fixed_frame='odom', expected_frame='map',
-                        expected_dock_x=-1.0, expected_dock_y=3.0, expected_dock_yaw_deg=180.,
+                        x_map_frame_m=-1.0, y_map_frame_m=3.0, yaw_map_frame_deg=180.,
                         search_radius=.85, max_scan_age=.5, detection_timeout=.6,
                         distance_threshold=.025, min_points=5, min_length=.12, max_length=1.30,
                         angle_tolerance_deg=math.degrees(.20), position_tolerance=.45,
@@ -64,16 +64,27 @@ class DockDetector(Node):
             raw = {}
             for key, default in defaults.items():
                 # Topics, frames and timing stay common to this robot instance.
-                if key in ('target_shape', 'expected_dock_x', 'expected_dock_y', 'expected_dock_yaw_deg') or key in SHAPE_DEFAULTS:
+                if key in ('target_shape', 'x_map_frame_m', 'y_map_frame_m', 'yaw_map_frame_deg') or key in SHAPE_DEFAULTS:
                     raw[key] = self.declare_parameter(f'docks.{dock_id}.{key}', self.get_parameter(key).value).value
                 else:
                     raw[key] = self.cfg[key] if key in self.cfg else self.get_parameter(key).value
             candidate = geometry_parameters(raw)
             if candidate['target_shape'] not in ('v_shaped_bay', 'trapezoid_bay'):
                 raise ValueError(f'{dock_id}: target_shape must be v_shaped_bay or trapezoid_bay')
-            if not all(math.isfinite(candidate[k]) for k in ('expected_dock_x', 'expected_dock_y', 'expected_dock_yaw')):
+            if not all(math.isfinite(candidate[k]) for k in ('x_map_frame_m', 'y_map_frame_m', 'expected_dock_yaw')):
                 raise ValueError(f'{dock_id}: prior must be finite')
             docks[dock_id] = candidate
+        mode = self.declare_parameter('coordinate_mode', 'xy').value
+        if mode not in ('xy', 'gps'):
+            raise ValueError(f'Unknown docking coordinate_mode: {mode}')
+        if mode == 'gps':
+            staging = self.declare_parameter('resolved_staging_poses_json', '').value
+            if not ids or not staging or set(json.loads(staging)) != set(ids):
+                raise ValueError('GPS docking requires resolved poses from the navigation launch')
+            self.staging_publisher = self.create_publisher(
+                String, '~/resolved_staging_poses',
+                QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+            self.staging_publisher.publish(String(data=staging))
         self.selection = Selection(docks)
         self.catalogue_mode = bool(ids)
         self.selection_stamp = 0
@@ -204,7 +215,7 @@ class DockDetector(Node):
         good = np.isfinite(ranges) & (ranges >= scan.range_min) & (ranges <= scan.range_max)
         xy = np.column_stack([ranges[good]*np.cos(angles[good]), ranges[good]*np.sin(angles[good])])
         points = transform_points(xy, laser_tf)
-        prior = transform_points(np.array([[c['expected_dock_x'], c['expected_dock_y']]]), prior_tf)[0]
+        prior = transform_points(np.array([[c['x_map_frame_m'], c['y_map_frame_m']]]), prior_tf)[0]
         rot = rotation(prior_tf.transform.rotation)
         # Public priors use Nav2 inward heading; fitting uses the opening axis.
         expected_yaw = c['expected_dock_yaw']+math.atan2(rot[1, 0], rot[0, 0])-math.pi

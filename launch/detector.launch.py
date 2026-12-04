@@ -5,6 +5,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 import os
 import yaml
+from dock_detector.catalogue import named_dock_ids
 
 
 def launch_detector(context):
@@ -13,6 +14,8 @@ def launch_detector(context):
     path = LaunchConfiguration('params_file').perform(context)
     with open(path) as stream:
         parameters = yaml.safe_load(stream)['dock_detector']['ros__parameters']
+    if 'docks' in parameters:
+        parameters['dock_ids'] = named_dock_ids(parameters)
     parameters['use_sim_time'] = LaunchConfiguration('use_sim_time').perform(context).lower() == 'true'
     return [Node(package='dock_detector', executable='dock_detector', name='dock_detector',
                  namespace=LaunchConfiguration('namespace'), output='screen', parameters=[parameters],

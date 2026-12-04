@@ -324,8 +324,9 @@ robot configuration, launch arguments and action commands are documented in
 
 Named-dock selection is implemented through `dock_detector_interfaces` and the
 thin `dock_detector_nav2::LidarDock` plugin. Use `config/seggy_docks.yaml` for a
-catalogue of per-dock priors, shapes and geometry. A detector with nonempty
-`dock_ids` starts idle until its `~/select_dock` service selects a target. It then
+catalogue of per-dock priors, shapes and geometry. Launch generates the runtime
+dock ID list from the keys under `docks`. A named detector starts idle until its
+`~/select_dock` service selects a target. It then
 publishes `~/detection` (DockDetection) with dock ID and acquisition token, alongside
 the legacy PoseStamped/debug topics. Selection clears prior acquisition state;
 unknown IDs are rejected and releases require a matching token.
@@ -333,8 +334,21 @@ unknown IDs are rejected and releases require a matching token.
 [Build, configuration generation, Nav2 actions and testing](../dock_detector_nav2/README.md).
 The standard DockRobot dock_id selects the detector automatically through the
 plugin; no custom BT node or coordinator is needed. One catalogue generates Nav2's
-database, avoiding duplicate dock poses. Profiles without dock_ids retain continuous
+database, avoiding duplicate dock poses. Standalone profiles without a `docks` mapping use continuous
 single-dock mode; identified Nav2 integration requires catalogue mode.
+
+For GPS docking, set `coordinate_mode: "gps"` in the named catalogue and give
+each dock `latitude`, `longitude`, and
+`yaw_true_north_deg`. Latitude and longitude are in decimal degrees,
+and heading is clockwise from true north. The Articubot navigation launch waits
+for a valid `fromLL` projection before starting Nav2 and the detector. Both use
+the resulting map poses for that launch. Restart navigation if you reset the
+localization datum. Install `python3-geographiclib` in the ROS Python environment
+through rosdep or the system package manager.
+
+Nav2 derives staging from each resolved dock pose using `staging_x_offset` and
+`staging_yaw_offset`. The detector publishes those same staging goals for PACOM.
+The default `coordinate_mode: "xy"` uses the configured map-frame priors.
 
 Each robot needs its own namespace, isolated scan/pose/velocity/TF topics and
 explicit frame configuration. Shared bay reservations remain outside this package.
@@ -364,7 +378,7 @@ translation and zero roll/pitch/yaw). Remove the deprecated server-level
 `dock_backwards` override. Do not apply the parking offset twice.
 The blue RViz arrow now points into the bay, not along the parked robot heading.
 
-**Convention change (2026-11-07):** published yaw and `expected_dock_yaw` are now
+**Convention change (2026-11-07):** published yaw and `yaw_map_frame_deg` are now
 inward. Existing external profiles must add pi to their old outward prior yaw;
 XY and scalar offsets stay unchanged. Seggy's supplied profiles are updated:
 trapezoid dock yaw pi; V dock yaw pi/2. Internal geometric fits still use the
@@ -373,7 +387,7 @@ The experimental controller converts detected dock yaw to desired robot yaw
 (adds pi for reverse, unchanged for `--forward`); explicit `--goal` continues to
 mean robot pose. Restart detector and controller together after rebuilding.
 
-`expected_dock_{x,y,yaw}` in `expected_frame` uses inward dock yaw and is a coarse association prior, not a
+`x_map_frame_m`, `y_map_frame_m`, and `yaw_map_frame_deg` in `expected_frame` uses inward dock yaw and is a coarse association prior, not a
 substitute for detection. `v_offset` and `trapezoid_offset` are separate scalar distances in metres.
 Each places its landmark behind the final point along the staging-to-final
 (reverse-docking) direction. The node selects the parameter for `target_shape`.

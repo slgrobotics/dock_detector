@@ -21,7 +21,7 @@ from dock_detector.shape_parameters import SHAPE_DEFAULTS, geometry_parameters
 
 
 def defaults():
-    return dict(SHAPE_DEFAULTS, expected_dock_yaw_deg=180., angle_tolerance_deg=12., yaw_tolerance_deg=25.)
+    return dict(SHAPE_DEFAULTS, yaw_map_frame_deg=180., angle_tolerance_deg=12., yaw_tolerance_deg=25.)
 
 
 def test_equal_panel_dimensions_and_degree_conversion():

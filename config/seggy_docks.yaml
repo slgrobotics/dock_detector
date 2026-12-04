@@ -1,14 +1,12 @@
 # Named catalogue; verify map/world alignment before motion.
 dock_detector:
   ros__parameters:
+    coordinate_mode: "xy"
     use_sim_time: true
-    target_shape: trapezoid_bay
     scan_topic: scan
     pose_topic: detected_dock_pose
     fixed_frame: odom
     expected_frame: map
-    expected_dock_x: -1.0
-    expected_dock_y: 3.0
     search_radius: 0.95
     distance_threshold: 0.025
     min_points: 5
@@ -17,7 +15,6 @@ dock_detector:
     position_tolerance: 0.45
     max_scan_age: 0.5
     detection_timeout: 0.6
-    expected_dock_yaw_deg: 180.0
     angle_tolerance_deg: 11.459155902616466
     yaw_tolerance_deg: 25.783100780887047
     trapezoid_bay:
@@ -34,15 +31,12 @@ dock_detector:
       parking_offset: 0.6
       max_apex_gap: 0.25
       joint_refinement: true
-    dock_ids:
-    - sim_trapezoid_bay
-    - sim_v_bay
     docks:
       sim_trapezoid_bay:
         target_shape: trapezoid_bay
-        expected_dock_x: -1.0
-        expected_dock_y: 3.0
-        expected_dock_yaw_deg: 180.0
+        x_map_frame_m: -1.0
+        y_map_frame_m: 3.0
+        yaw_map_frame_deg: 180.0
         trapezoid_bay:
           panel_width: 0.5
           flare_angle_deg: 32.5
@@ -53,9 +47,9 @@ dock_detector:
           joint_refinement: true
       sim_v_bay:
         target_shape: v_shaped_bay
-        expected_dock_x: 0.0
-        expected_dock_y: 6.0
-        expected_dock_yaw_deg: 90.0
+        x_map_frame_m: 0.0
+        y_map_frame_m: 6.0
+        yaw_map_frame_deg: 90.0
         v_shaped_bay:
           joint_refinement: true
           panel_width: 0.7
