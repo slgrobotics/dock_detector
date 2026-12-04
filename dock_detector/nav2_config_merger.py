@@ -56,6 +56,17 @@ def merge_nav2(base, catalogue, settings=None, *, gps_resolved=False):
         if mode == 'gps' and ({'docks', *ids} & overrides.keys()):
             raise ValueError('GPS dock poses and IDs must come from the resolved catalogue')
         overlay(server, overrides)
+    staging_offsets = server.pop('dock_staging_x_offsets', {})
+    for dock_id, offset in staging_offsets.items():
+        if dock_id not in ids or not math.isfinite(offset):
+            raise ValueError(f'Invalid staging offset for dock {dock_id}')
+        dock = server[dock_id]
+        plugin = f'{dock_id}_staging_plugin'
+        if plugin in server:
+            raise ValueError(f'Duplicate dock staging plugin name: {plugin}')
+        server[plugin] = dict(server[dock['type']], staging_x_offset=offset)
+        server['dock_plugins'].append(plugin)
+        dock['type'] = plugin
     return result
 
 
